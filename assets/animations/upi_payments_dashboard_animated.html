@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font-sans); background: transparent; }
+  
+  .dashboard { background: #0F1419; padding: 1.5rem; border-radius: 12px; min-height: 800px; }
+  
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #1A202C; }
+  .logo { font-size: 18px; font-weight: 500; color: #00D4FF; }
+  .refresh-time { font-size: 12px; color: #A0AEC0; }
+  
+  .tabs { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .tab { padding: 0.5rem 0; font-size: 13px; color: #A0AEC0; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.3s; }
+  .tab.active { color: #00D4FF; border-bottom-color: #00D4FF; }
+  
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  
+  .kpi-card { background: #1A202C; border: 0.5px solid #2D3748; border-radius: 8px; padding: 1rem; min-height: 100px; display: flex; flex-direction: column; justify-content: space-between; animation: slideIn 0.5s ease-out forwards; opacity: 0; }
+  .kpi-card:nth-child(1) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.2s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.3s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.4s; }
+  
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .kpi-label { font-size: 11px; color: #A0AEC0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+  .kpi-value { font-size: 24px; font-weight: 500; color: #FFFFFF; }
+  .kpi-trend { font-size: 12px; color: #10B981; margin-top: 0.5rem; }
+  .kpi-trend.down { color: #FF6B6B; }
+  
+  .status-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .status-ok { background: #10B981; }
+  .status-warn { background: #FFB800; }
+  .status-alert { background: #FF6B6B; }
+  
+  .dashboard-section { margin-bottom: 2rem; }
+  .section-title { font-size: 14px; font-weight: 500; color: #FFFFFF; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #2D3748; }
+  
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+  
+  .chart-card { background: #1A202C; border: 0.5px solid #2D3748; border-radius: 8px; padding: 1.5rem; }
+  .chart-title { font-size: 12px; color: #A0AEC0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+  
+  .mini-chart { height: 180px; position: relative; display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; }
+  .bar { background: linear-gradient(to top, #00D4FF, #7C3AED); border-radius: 4px 4px 0 0; min-width: 12px; animation: barGrow 0.8s ease-out forwards; opacity: 0; }
+  .bar:nth-child(1) { height: 40%; animation-delay: 0.5s; }
+  .bar:nth-child(2) { height: 65%; animation-delay: 0.6s; }
+  .bar:nth-child(3) { height: 80%; animation-delay: 0.7s; }
+  .bar:nth-child(4) { height: 75%; animation-delay: 0.8s; }
+  .bar:nth-child(5) { height: 55%; animation-delay: 0.9s; }
+  .bar:nth-child(6) { height: 90%; animation-delay: 1s; }
+  
+  @keyframes barGrow {
+    from { opacity: 0; height: 0%; }
+    to { opacity: 1; height: var(--height); }
+  }
+  
+  .fraud-heatmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .heatmap-cell { padding: 0.75rem; border-radius: 4px; text-align: center; font-size: 11px; animation: heatFade 0.6s ease-out forwards; opacity: 0; }
+  .heatmap-cell:nth-child(1) { background: #FF6B6B; color: #FFFFFF; animation-delay: 0.5s; }
+  .heatmap-cell:nth-child(2) { background: #FF9D5C; color: #FFFFFF; animation-delay: 0.55s; }
+  .heatmap-cell:nth-child(3) { background: #FFB800; color: #FFFFFF; animation-delay: 0.6s; }
+  .heatmap-cell:nth-child(4) { background: #10B981; color: #FFFFFF; animation-delay: 0.65s; }
+  .heatmap-cell:nth-child(5) { background: #10B981; color: #FFFFFF; animation-delay: 0.7s; }
+  .heatmap-cell:nth-child(6) { background: #FFB800; color: #FFFFFF; animation-delay: 0.75s; }
+  .heatmap-cell:nth-child(7) { background: #FF9D5C; color: #FFFFFF; animation-delay: 0.8s; }
+  .heatmap-cell:nth-child(8) { background: #10B981; color: #FFFFFF; animation-delay: 0.85s; }
+  
+  @keyframes heatFade {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  
+  .insights-panel { background: #1A202C; border: 0.5px solid #2D3748; border-radius: 8px; padding: 1.5rem; }
+  .insight-item { padding: 0.75rem 0; border-bottom: 0.5px solid #2D3748; font-size: 12px; }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-number { color: #00D4FF; font-weight: 500; }
+  .insight-text { color: #A0AEC0; }
+  
+  .button-group { display: flex; gap: 8px; margin-top: 1.5rem; }
+  .btn { padding: 0.5rem 1rem; background: transparent; border: 0.5px solid #4A5568; color: #A0AEC0; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+  .btn:hover { border-color: #00D4FF; color: #00D4FF; }
+  .btn.primary { background: #00D4FF; color: #0F1419; border-color: #00D4FF; }
+  .btn.primary:hover { background: #00A8CC; border-color: #00A8CC; }
+  
+  .segment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .segment-box { background: #1A202C; border: 0.5px solid #2D3748; border-radius: 6px; padding: 0.75rem; text-align: center; animation: segmentPulse 1s ease-in-out infinite; }
+  .segment-box:nth-child(1) { border-color: #00D4FF; animation-delay: 0s; }
+  .segment-box:nth-child(2) { border-color: #7C3AED; animation-delay: 0.2s; }
+  .segment-box:nth-child(3) { border-color: #FFB800; animation-delay: 0.4s; }
+  .segment-box:nth-child(4) { border-color: #10B981; animation-delay: 0.6s; }
+  
+  @keyframes segmentPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.3); }
+    50% { box-shadow: 0 0 0 4px rgba(0, 212, 255, 0); }
+  }
+  
+  .segment-name { font-size: 11px; color: #A0AEC0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+  .segment-metric { font-size: 14px; font-weight: 500; color: #FFFFFF; }
+  .segment-sub { font-size: 10px; color: #718096; margin-top: 0.25rem; }
+  
+  .toggle-group { display: flex; gap: 0; background: #2D3748; border-radius: 6px; padding: 2px; margin-bottom: 1rem; }
+  .toggle { flex: 1; padding: 0.5rem; font-size: 11px; color: #A0AEC0; background: transparent; border: none; cursor: pointer; border-radius: 4px; transition: all 0.2s; }
+  .toggle.active { background: #00D4FF; color: #0F1419; }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <div class="header">
+    <div class="logo">💎 UPI Digital Payments Intelligence</div>
+    <div class="refresh-time">Last refresh: 2 mins ago</div>
+  </div>
+  
+  <div class="tabs">
+    <div class="tab active">Executive Overview</div>
+    <div class="tab">Fraud Detection</div>
+    <div class="tab">Customer Segments</div>
+    <div class="tab">Forecasting</div>
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Transactions</div>
+      <div class="kpi-value">24.5M</div>
+      <div class="kpi-trend">↑ 12.4% MoM</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Customers</div>
+      <div class="kpi-value">504K</div>
+      <div class="kpi-trend">↑ 8.2% MoM</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Fraud Rate</div>
+      <div class="kpi-value">0.84%</div>
+      <div class="kpi-trend down">⚠️ Above 0.8% target</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Monthly Revenue</div>
+      <div class="kpi-value">₹14.5 Cr</div>
+      <div class="kpi-trend">↑ 18.4% YoY</div>
+    </div>
+  </div>
+  
+  <div class="dashboard-section">
+    <div class="section-title">
+      <span class="status-indicator status-ok"></span>System Health
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 1.5rem;">
+      <div style="padding: 0.75rem; background: #1A202C; border-radius: 6px; border-left: 2px solid #10B981;">
+        <div style="font-size: 11px; color: #A0AEC0;">Transaction Flow</div>
+        <div style="font-size: 13px; color: #10B981; font-weight: 500;">✓ Normal</div>
+      </div>
+      <div style="padding: 0.75rem; background: #1A202C; border-radius: 6px; border-left: 2px solid #10B981;">
+        <div style="font-size: 11px; color: #A0AEC0;">Fraud Detection</div>
+        <div style="font-size: 13px; color: #10B981; font-weight: 500;">✓ Normal</div>
+      </div>
+      <div style="padding: 0.75rem; background: #1A202C; border-radius: 6px; border-left: 2px solid #FFB800;">
+        <div style="font-size: 11px; color: #A0AEC0;">Data Pipeline</div>
+        <div style="font-size: 13px; color: #FFB800; font-weight: 500;">⚠ Delayed</div>
+      </div>
+      <div style="padding: 0.75rem; background: #1A202C; border-radius: 6px; border-left: 2px solid #10B981;">
+        <div style="font-size: 11px; color: #A0AEC0;">Payment Processing</div>
+        <div style="font-size: 13px; color: #10B981; font-weight: 500;">✓ Normal</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="dashboard-section">
+    <div class="section-title">Transaction & Fraud Trends</div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Monthly Transaction Volume</div>
+        <div class="mini-chart">
+          <div class="bar" style="--height: 40%;"></div>
+          <div class="bar" style="--height: 65%;"></div>
+          <div class="bar" style="--height: 80%;"></div>
+          <div class="bar" style="--height: 75%;"></div>
+          <div class="bar" style="--height: 55%;"></div>
+          <div class="bar" style="--height: 90%;"></div>
+        </div>
+      </div>
+      
+      <div class="chart-card">
+        <div class="chart-title">Fraud Rate by Category</div>
+        <div class="fraud-heatmap">
+          <div class="heatmap-cell"><strong>95%</strong><br>Leisure</div>
+          <div class="heatmap-cell"><strong>79%</strong><br>Travel</div>
+          <div class="heatmap-cell"><strong>50%</strong><br>Sports</div>
+          <div class="heatmap-cell"><strong>31%</strong><br>Hotel</div>
+          <div class="heatmap-cell"><strong>25%</strong><br>Services</div>
+          <div class="heatmap-cell"><strong>15%</strong><br>Home</div>
+          <div class="heatmap-cell"><strong>11%</strong><br>Health</div>
+          <div class="heatmap-cell"><strong>0%</strong><br>Transport</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="dashboard-section">
+    <div class="section-title">Customer Segmentation</div>
+    <div class="segment-grid">
+      <div class="segment-box">
+        <div class="segment-name">Premium</div>
+        <div class="segment-metric">125</div>
+        <div class="segment-sub">₹4.2Cr/mo | 94% ret</div>
+      </div>
+      <div class="segment-box">
+        <div class="segment-name">Growth</div>
+        <div class="segment-metric">125</div>
+        <div class="segment-sub">₹3.8Cr/mo | 78% ret</div>
+      </div>
+      <div class="segment-box">
+        <div class="segment-name">At-Risk</div>
+        <div class="segment-metric">112</div>
+        <div class="segment-sub">₹3.1Cr/mo | 42% ret</div>
+      </div>
+      <div class="segment-box">
+        <div class="segment-name">Mainstream</div>
+        <div class="segment-metric">138</div>
+        <div class="segment-sub">₹3.4Cr/mo | 71% ret</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="dashboard-section">
+    <div class="section-title">Strategic Insights</div>
+    <div class="insights-panel">
+      <div class="insight-item">
+        <span class="insight-number">1. Category Fraud Crisis</span><br>
+        <span class="insight-text">Leisure (95%) and Travel (79%) show extreme fraud. Deploy tiered 3DS controls → +₹3.6Cr benefit</span>
+      </div>
+      <div class="insight-item">
+        <span class="insight-number">2. Segment 2 Churn Alert</span><br>
+        <span class="insight-text">57% at-risk, losing ₹1.9Cr/year. Win-back campaign targets 50% reactivation → 6.2x ROI</span>
+      </div>
+      <div class="insight-item">
+        <span class="insight-number">3. Premium Monetization</span><br>
+        <span class="insight-text">Zero premium tiers on Segment 0 (125 customers, ₹4.2Cr/mo). 3-tier offering → +₹30Lk/year</span>
+      </div>
+      <div class="insight-item">
+        <span class="insight-number">4. Geographic Expansion</span><br>
+        <span class="insight-text">Tier-2 city rollout (8 cities): ₹47Cr investment → ₹960Cr year 1 revenue potential (15.3x ROI)</span>
+      </div>
+      <div class="insight-item">
+        <span class="insight-number">5. Net Opportunity</span><br>
+        <span class="insight-text">12-month impact: +₹100+ Cr revenue, -₹3Cr fraud mitigation. Total strategic value: ₹103Cr</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="button-group">
+    <button class="btn primary">Dive into Fraud Dashboard</button>
+    <button class="btn">View Segment Analysis</button>
+    <button class="btn">Download Report</button>
+  </div>
+  
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach((tab, i) => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+  
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      if(this.classList.contains('primary')) {
+        sendPrompt('Show me the detailed fraud detection dashboard with merchant risk analysis');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
